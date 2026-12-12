@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#141033" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="yddxh 送给 skc 的专属 7 款生日蛋糕盲盒，点亮烛光、剪开礼盒、切开品尝并聆听专属旋律。" />
+  <meta property="og:title" content="致 skc 的生日蛋糕盲盒 🎂🎁" />
+  <meta property="og:description" content="来自 yddxh 的特别生日礼物：拆开 7 份惊喜蛋糕盲盒，点亮烛光、切开品尝专属风味与旋律。" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2317153b'/%3E%3Crect x='14' y='30' width='36' height='20' rx='6' fill='%23ff8fb1'/%3E%3Crect x='14' y='28' width='36' height='8' rx='4' fill='%23fff6ea'/%3E%3Crect x='30' y='16' width='4' height='12' rx='2' fill='%23ffd166'/%3E%3Cpath d='M32 7c3 4 3 8 0 10c-3-2-3-6 0-10z' fill='%23ff9f1c'/%3E%3C/svg%3E" />
+  <title>致 skc 的生日蛋糕盲盒 🎂🎁</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Dynamic Background & Celebration Canvases -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Intro Curtain (provides user gesture for Web Audio autoplay across iOS/WeChat/Desktop) -->
+  <div id="intro-overlay" class="intro-overlay" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+    <div class="intro-card">
+      <div class="intro-badge">✨ SKC BIRTHDAY SURPRISE ✨</div>
+      <h1 id="intro-title" class="intro-title">致特别的 <span class="highlight-name">skc</span></h1>
+      <p class="intro-subtitle">
+        一份藏着 7 份甜蜜心意的蛋糕盲盒礼物正在等你拆开，点亮烛光与音乐，开启属于你的生日惊喜吧！
+      </p>
+      <button id="start-btn" class="btn btn-primary btn-glow" type="button">
+        <span class="btn-icon">🎁</span>
+        <span>开启音乐 &amp; 拆开惊喜</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Grand Opening Cinematic Curtain -->
+  <div id="opening-cinematic" class="opening-cinematic hidden" aria-hidden="true">
+    <div class="cine-curtain cine-curtain-left"></div>
+    <div class="cine-curtain cine-curtain-right"></div>
+    <div class="cine-ring"></div>
+    <div class="cine-ring cine-ring-outer"></div>
+    <div class="cine-crest">
+      <div class="cine-eyebrow">✨ HAPPY BIRTHDAY ✨</div>
+      <div class="cine-name">skc</div>
+      <div class="cine-from">A Special Gift From yddxh</div>
+    </div>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <div class="brand-tag">🎂 For <span class="brand-name">skc</span></div>
+      <button id="codex-btn" class="ctrl-btn codex-pill" type="button" aria-label="打开蛋糕图鉴">
+        <span>📖</span>
+        <span>图鉴 <strong id="codex-count">0/7</strong></span>
+      </button>
+    </div>
+    <div class="controls-group">
+      <button id="music-toggle-btn" class="ctrl-btn" type="button" aria-label="播放或暂停音乐">
+        <span id="music-icon">🎵</span>
+        <span id="music-label">音乐: 开</span>
+      </button>
+      <button id="tone-toggle-btn" class="ctrl-btn" type="button" aria-label="切换音色">
+        <span>🎹</span>
+        <span id="tone-label">八音盒</span>
+      </button>
+      <button id="guide-btn" class="ctrl-btn" type="button" aria-label="查看玩法引导">
+        <span>❔</span>
+        <span>玩法引导</span>
+      </button>
+      <button id="card-btn" class="ctrl-btn" type="button" aria-label="打开祝福卡片">
+        <span>💌</span>
+        <span>祝福卡</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Stage -->
+  <main class="stage">
+    <section class="hero-header">
+      <p class="eyebrow">HAPPY BIRTHDAY TO</p>
+      <h1 class="main-title">
+        <span class="name-glow">skc</span>
+      </h1>
+      <p id="status-message" class="status-message">点选一个心仪的礼盒，再用同色剪刀剪开蝴蝶结 ✨</p>
+    </section>
+
+    <!-- Collection Completion Banner (only visible when all 7 unlocked & cut) -->
+    <section id="complete-banner" class="complete-banner hidden" aria-live="polite">
+      <div class="complete-banner-inner">
+        <span>🏆 <strong>完成收藏！</strong>7 款生日蛋糕已全部拆完并品尝过啦</span>
+        <button id="banner-reset-btn" class="btn btn-primary btn-xs" type="button">开启新一轮</button>
+      </div>
+    </section>
+
+    <!-- ========== 7-BOX BLIND BOX TABLE ========== -->
+    <section id="blindbox-stage" class="blindbox-stage" aria-label="蛋糕盲盒礼盒台">
+      <div class="blindbox-panel">
+        <div class="blindbox-round-info">
+          <span class="round-pill" id="round-pill">已拆 0 / 7 盒</span>
+          <span class="round-hint">点选礼盒，再用同色剪刀剪开蝴蝶结 ✨</span>
+        </div>
+
+        <div class="step-block">
+          <div class="step-title">1. 点击选择一个尚未拆开的精美礼盒</div>
+          <div id="giftbox-shelf" class="giftbox-shelf" role="list" aria-label="7个蛋糕盲盒"></div>
+        </div>
+
+        <div class="step-block">
+          <div class="step-title">2. 用与当前蝴蝶结<strong>同色的剪刀</strong>剪开礼盒</div>
+          <div id="scissor-tray" class="scissor-tray" role="group" aria-label="彩色剪刀"></div>
+          <p id="scissor-feedback" class="scissor-feedback">选好礼盒后，点击对应颜色的剪刀即可剪开丝带！</p>
+          <div id="blindbox-round-action" class="blindbox-round-action hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== CAKE REVEAL & INTERACTION STAGE ========== -->
+    <section id="cake-stage" class="cake-stage hidden" aria-label="蛋糕展示与互动区">
+      <div class="reveal-meta-bar">
+        <span id="cake-rarity-badge" class="rarity-badge rarity-common">普通款</span>
+        <h2 id="cake-model-name" class="cake-model-name">招牌双拼惊喜</h2>
+        <span id="cake-serial-tag" class="cake-serial-tag">#01 / 07</span>
+        <span id="cake-slice-status" class="cake-slice-status">剩余 6/6 块</span>
+      </div>
+
+      <section class="cake-stage-grid">
+        <div class="cake-scene" id="cake-scene" aria-label="可切开的精美双层生日蛋糕">
+          <div class="ambient-glow" id="ambient-glow"></div>
+          <div class="notes-layer" id="notes-layer" aria-hidden="true"></div>
+          <div class="cake-bubble-layer" id="cake-bubble-layer" aria-hidden="true"></div>
+
+          <!-- Animated Golden Cake Knife -->
+          <div class="cake-knife" id="cake-knife" aria-hidden="true">
+            <svg viewBox="0 0 120 34" width="120" height="34">
+              <defs>
+                <linearGradient id="bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="45%" stop-color="#e9eef5" />
+                  <stop offset="100%" stop-color="#aeb8c7" />
+                </linearGradient>
+                <linearGradient id="handleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#ffd166" />
+                  <stop offset="50%" stop-color="#f6b93b" />
+                  <stop offset="100%" stop-color="#b87a14" />
+                </linearGradient>
+              </defs>
+              <path d="M4,18 Q28,6 76,12 L76,22 L12,24 Q4,24 4,18 Z" fill="url(#bladeGrad)" stroke="#fff" stroke-width="0.6" />
+              <rect x="74" y="10" width="8" height="14" rx="2" fill="#e5b14c" />
+              <rect x="81" y="11" width="35" height="12" rx="6" fill="url(#handleGrad)" />
+            </svg>
+          </div>
+
+          <!-- Main Sculpted SVG Cake -->
+          <svg id="cake-svg" class="cake-svg" viewBox="0 0 600 440" role="img" aria-label="双层夹心生日蛋糕">
+            <defs>
+              <radialGradient id="standPlateGrad" cx="50%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="65%" stop-color="#ebe3dc" />
+                <stop offset="100%" stop-color="#b8aba0" />
+              </radialGradient>
+              <linearGradient id="standNeckGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#a89a8f" />
+                <stop offset="35%" stop-color="#f8f3ee" />
+                <stop offset="70%" stop-color="#dfd5cc" />
+                <stop offset="100%" stop-color="#9e9085" />
+              </linearGradient>
+              <linearGradient id="goldRimGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#d49b35" />
+                <stop offset="50%" stop-color="#ffe799" />
+                <stop offset="100%" stop-color="#c48a28" />
+              </linearGradient>
+              <radialGradient id="slicePlateGrad" cx="45%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="75%" stop-color="#ede6df" />
+                <stop offset="100%" stop-color="#c2b5aa" />
+              </radialGradient>
+              <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#050612" flood-opacity="0.45" />
+              </filter>
+              <filter id="flameGlow" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Celestial Halo for Legendary / Rare -->
+            <g id="cake-aura-group"></g>
+
+            <!-- Cake Stand -->
+            <g id="cake-stand-group" filter="url(#softShadow)">
+              <ellipse cx="268" cy="402" rx="164" ry="18" fill="rgba(4,5,16,0.52)" />
+              <ellipse cx="268" cy="390" rx="80" ry="13" fill="url(#standPlateGrad)" stroke="url(#goldRimGrad)" stroke-width="2" />
+              <path d="M242,350 Q254,370 236,388 L300,388 Q282,370 294,350 Z" fill="url(#standNeckGrad)" />
+              <ellipse cx="268" cy="342" rx="162" ry="27" fill="url(#standPlateGrad)" stroke="url(#goldRimGrad)" stroke-width="2.5" />
+              <ellipse cx="268" cy="339" rx="146" ry="22" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1" />
+            </g>
+
+            <!-- Dynamic Remaining Cake Body -->
+            <g id="cake-main-group"></g>
+
+            <!-- Candles & Topper Layer -->
+            <g id="cake-candles-group"></g>
+
+            <!-- Interactive Rare/Legendary Charms -->
+            <g id="cake-charms-group"></g>
+
+            <!-- Dessert Side Plate & Pulled-Out Slice -->
+            <g id="slice-assembly" class="slice-assembly">
+              <g id="side-plate-group" class="side-plate-group">
+                <ellipse cx="478" cy="396" rx="86" ry="17" fill="rgba(4,5,16,0.45)" />
+                <ellipse cx="478" cy="389" rx="82" ry="15" fill="url(#slicePlateGrad)" stroke="url(#goldRimGrad)" stroke-width="2" />
+                <ellipse cx="478" cy="388" rx="64" ry="10" fill="none" stroke="rgba(212,155,53,0.4)" stroke-width="1" />
+                <g transform="translate(514, 386) rotate(-14)">
+                  <g id="slice-fork" class="slice-fork">
+                    <rect x="0" y="-1.5" width="32" height="3" rx="1.5" fill="url(#goldRimGrad)" />
+                    <path d="M-8,-3.5 L0,-2 L0,2 L-8,3.5 M-8,-1.2 L0,-0.6 M-8,1.2 L0,0.6" stroke="#f5cb5c" stroke-width="1.3" fill="none" stroke-linecap="round" />
+                  </g>
+                </g>
+              </g>
+              <g id="cake-slice-group"></g>
+            </g>
+          </svg>
+
+          <button id="cut-hotspot" class="cut-hotspot" type="button" title="点击切开蛋糕">
+            <span>🔪 点蛋糕切开品尝</span>
+          </button>
+        </div>
+
+        <!-- Filling Cross-Section Inspector Panel -->
+        <aside class="filling-panel" id="filling-panel" aria-live="polite">
+          <div class="panel-header">
+            <span class="panel-badge" id="panel-badge">🍰 夹心风味层次</span>
+            <h2 id="panel-title">招牌双拼惊喜</h2>
+            <p id="panel-desc" class="panel-desc">直接点击蛋糕切开，看看上下两层藏着哪些美味馅料吧！</p>
+          </div>
+
+          <div class="tier-fillings">
+            <div class="filling-group">
+              <div class="filling-group-title">上层内馅 · Top Tier</div>
+              <ul id="top-filling-list" class="filling-list"></ul>
+            </div>
+            <div class="filling-group">
+              <div class="filling-group-title">下层内馅 · Bottom Tier</div>
+              <ul id="bottom-filling-list" class="filling-list"></ul>
+            </div>
+          </div>
+
+          <div id="charm-hint-box" class="charm-hint-box hidden"></div>
+
+          <div id="fortune-box" class="fortune-box hidden">
+            <div class="fortune-label">✨ 切出的隐藏幸运夹心</div>
+            <p id="fortune-text"></p>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Streamlined Action Bar -->
+      <section class="actions-bar">
+        <button id="next-box-btn" class="btn btn-primary" type="button">
+          <span>🎁</span>
+          <span id="next-box-label">回到盲盒台</span>
+        </button>
+        <button id="cut-btn" class="btn btn-accent" type="button">
+          <span>🔪</span>
+          <span id="cut-btn-label">切开蛋糕看夹心</span>
+        </button>
+        <button id="view-minicard-btn" class="btn btn-secondary" type="button">
+          <span>🃏</span>
+          <span>查看小卡</span>
+        </button>
+        <button id="blow-btn" class="btn btn-secondary" type="button">
+          <span>🌬️</span>
+          <span>吹灭蜡烛</span>
+        </button>
+        <button id="mic-btn" class="btn btn-secondary" type="button" title="允许麦克风后，对着吹气即可吹灭蜡烛">
+          <span>🎤</span>
+          <span id="mic-label">麦克风吹气</span>
+        </button>
+        <button id="relight-btn" class="btn btn-secondary hidden" type="button">
+          <span>🔥</span>
+          <span>重新点亮</span>
+        </button>
+        <button id="legend-meteor-btn" class="btn btn-legend hidden" type="button">
+          <span>🌠</span>
+          <span>召唤星辰烟花</span>
+        </button>
+        <button id="cake-reset-btn" class="btn btn-legend hidden" type="button">
+          <span>🔄</span>
+          <span>开启新一轮</span>
+        </button>
+      </section>
+    </section>
+
+    <!-- Music Footer -->
+    <footer class="music-footer">
+      <div class="equalizer" id="equalizer" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <span id="now-playing">正在准备旋律：祝你生日快乐 · 星空圆舞曲</span>
+    </footer>
+  </main>
+
+  <!-- Collectible Mini-Card Modal -->
+  <div id="minicard-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="minicard-title">
+    <div class="modal-backdrop" data-close="minicard"></div>
+    <div class="minicard-shell" id="minicard-shell">
+      <button id="close-minicard-btn" class="modal-close" type="button" aria-label="关闭小卡">✕</button>
+      <div class="minicard-top-row">
+        <span id="minicard-rarity" class="rarity-badge">普通款</span>
+        <span id="minicard-serial" class="minicard-serial">#01 / 07</span>
+      </div>
+      <div class="minicard-emblem" id="minicard-emblem">🎂</div>
+      <h2 id="minicard-title" class="minicard-title">招牌双拼惊喜</h2>
+      <p id="minicard-sub" class="minicard-sub">专属主色 · 草莓可可</p>
+      <div class="minicard-notes" id="minicard-notes"></div>
+      <div class="minicard-blessing" id="minicard-blessing"></div>
+      <div class="minicard-actions">
+        <button id="minicard-to-cake-btn" class="btn btn-primary btn-sm" type="button">去切开品尝这款蛋糕 🍰</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Codex / Gallery Modal (图鉴) -->
+  <div id="codex-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="codex-title">
+    <div class="modal-backdrop" data-close="codex"></div>
+    <div class="modal-content codex-modal-content">
+      <button id="close-codex-btn" class="modal-close" type="button" aria-label="关闭图鉴">✕</button>
+      <div class="codex-header">
+        <div>
+          <div class="card-ribbon">📖 SKC 生日蛋糕图鉴</div>
+          <h2 id="codex-title">收集进度：<span id="codex-progress-text">0 / 7</span></h2>
+        </div>
+        <button id="codex-reset-btn" class="btn btn-primary btn-xs hidden" type="button">🔄 重置本轮</button>
+      </div>
+      <div class="codex-progress-bar">
+        <div id="codex-progress-fill" class="codex-progress-fill" style="width: 0%"></div>
+      </div>
+      <div class="codex-stats" id="codex-stats"></div>
+      <div id="codex-complete-msg" class="codex-complete-msg hidden">
+        <span>🏆 太棒了！你已拆开并品尝了全部 7 款 SKC 生日蛋糕！愿新的一岁甜甜蜜蜜、心想事成！</span>
+        <button id="codex-complete-reset-btn" class="btn btn-primary btn-xs" type="button">🔄 重置本轮</button>
+      </div>
+      <div class="codex-grid" id="codex-grid"></div>
+    </div>
+  </div>
+
+  <!-- Pre-use Onboarding Guide Modal -->
+  <div id="guide-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="guide-step-title">
+    <div class="modal-backdrop" data-close="guide"></div>
+    <div class="modal-content guide-modal-content">
+      <button id="close-guide-btn" class="modal-close" type="button" aria-label="关闭玩法引导">✕</button>
+      <div class="guide-top-meta">
+        <span class="card-ribbon">✨ 给 skc 的游玩小指南</span>
+        <span id="guide-step-badge" class="guide-step-badge">1 / 3</span>
+      </div>
+      <div id="guide-step-icon" class="guide-step-icon" aria-hidden="true">🎁</div>
+      <h2 id="guide-step-title">1. 选礼盒，再用同色剪刀剪开</h2>
+      <div id="guide-step-body" class="guide-step-body"></div>
+      <div id="guide-dots" class="guide-dots" aria-hidden="true"></div>
+      <div class="guide-footer">
+        <button id="guide-skip-btn" class="btn btn-secondary btn-sm" type="button">跳过</button>
+        <div class="guide-nav-group">
+          <button id="guide-prev-btn" class="btn btn-secondary btn-sm" type="button">上一步</button>
+          <button id="guide-next-btn" class="btn btn-primary btn-sm" type="button">下一步 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wish Card Modal (yddxh pre-filled letter) -->
+  <div id="card-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="card-title">
+    <div class="modal-backdrop" data-close="card"></div>
+    <div class="modal-content">
+      <button id="close-card-btn" class="modal-close" type="button" aria-label="关闭祝福卡">✕</button>
+      <div class="card-ribbon">💌 来自 yddxh 的生日来信</div>
+      <h2 id="card-title">亲爱的 skc：</h2>
+      <div class="card-body">
+        <p>祝你生日快乐！这次专门为你准备了 7 款不同口味与夹心的蛋糕盲盒——每一款切开都有不一样的层次，也有属于它自己的专属旋律。</p>
+        <p>愿你新的一岁被温柔、鲜花和星光紧紧包围，烦恼通通清零，想要的惊喜都能像拆盲盒一样如期而至，永远自在又闪亮！</p>
+        <p>记得点亮蜡烛许个愿，再亲手切开蛋糕尝一口，希望这份小礼物能让你今天嘴角上扬一整天 ✨</p>
+      </div>
+      <div class="card-signature">
+        <div class="sig-line">—— 祝你岁岁欢愉的 <strong>yddxh</strong></div>
+        <div class="sig-sub">🎂 Happy Birthday to skc</div>
+      </div>
+      <div class="card-cta-row">
+        <button id="card-accept-btn" class="btn btn-primary btn-glow" type="button">收下祝福，看看怎么玩 →</button>
+      </div>
+      <details class="wish-self-box">
+        <summary>✨ skc 也可以在这里写下自己的生日愿望</summary>
+        <div class="card-wish-box">
+          <label for="custom-wish-input">写下此刻的生日愿望或专属留言（仅保存在本地）：</label>
+          <div class="wish-input-row">
+            <input id="custom-wish-input" type="text" maxlength="80" placeholder="例如：skc 今年暴富又开心！" />
+            <button id="save-wish-btn" class="btn btn-primary btn-sm" type="button">送上祝福</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <script src="./script.js" defer></script>
+</body>
+</html>
